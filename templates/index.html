@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quote Generator with History</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f3f4f6;
+            margin: 0;
+            padding: 40px 20px;
+            display: flex;
+            justify-content: center;
+        }
+        .container {
+            max-width: 600px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+        .card {
+            background: #ffffff;
+            padding: 28px;
+            border-radius: 14px;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+        }
+        h1 {
+            margin: 0 0 18px 0;
+            font-size: 1.4rem;
+            color: #111827;
+            text-align: center;
+        }
+        .quote-box {
+            background: #f9fafb;
+            border-left: 4px solid #2563eb;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            min-height: 85px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .quote-text {
+            font-size: 1.15rem;
+            color: #1f2937;
+            margin: 0 0 10px 0;
+            line-height: 1.5;
+            font-style: italic;
+        }
+        .quote-author {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #2563eb;
+            margin: 0;
+            text-align: right;
+        }
+        .actions {
+            display: flex;
+            gap: 10px;
+        }
+        button {
+            padding: 11px 18px;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .btn-primary {
+            background-color: #2563eb;
+            color: #ffffff;
+            flex: 1;
+        }
+        .btn-primary:hover {
+            background-color: #1d4ed8;
+        }
+        .btn-secondary {
+            background-color: #e5e7eb;
+            color: #374151;
+        }
+        .btn-secondary:hover {
+            background-color: #d1d5db;
+        }
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+        }
+        .history-header h2 {
+            margin: 0;
+            font-size: 1.15rem;
+            color: #111827;
+        }
+        .history-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            max-height: 280px;
+            overflow-y: auto;
+        }
+        .history-item {
+            padding: 12px 0;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        .history-item:last-child {
+            border-bottom: none;
+        }
+        .history-quote {
+            margin: 0 0 4px 0;
+            font-size: 0.95rem;
+            color: #374151;
+        }
+        .history-author {
+            margin: 0;
+            font-size: 0.82rem;
+            color: #6b7280;
+            font-weight: 600;
+        }
+        .empty-msg {
+            color: #9ca3af;
+            font-size: 0.9rem;
+            text-align: center;
+            padding: 16px 0;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- Main Quote Generator Card -->
+        <div class="card">
+            <h1>Random Quote Generator</h1>
+            <div class="quote-box">
+                {% if history %}
+                    <p class="quote-text" id="quote-text">"{{ history[0].text }}"</p>
+                    <p class="quote-author" id="quote-author">— {{ history[0].author }}</p>
+                {% else %}
+                    <p class="quote-text" id="quote-text">Click the button below to generate your first quote.</p>
+                    <p class="quote-author" id="quote-author"></p>
+                {% endif %}
+            </div>
+            <div class="actions">
+                <button class="btn-primary" onclick="generateQuote()">Generate New Quote</button>
+                <button class="btn-secondary" onclick="copyQuote()">Copy</button>
+            </div>
+        </div>
+
+        <!-- Quote History Card -->
+        <div class="card">
+            <div class="history-header">
+                <h2>Quote History</h2>
+                <button class="btn-secondary" onclick="clearHistory()">Clear</button>
+            </div>
+            <ul class="history-list" id="history-list">
+                {% if history %}
+                    {% for item in history %}
+                        <li class="history-item">
+                            <p class="history-quote">"{{ item.text }}"</p>
+                            <p class="history-author">— {{ item.author }}</p>
+                        </li>
+                    {% endfor %}
+                {% else %}
+                    <li class="empty-msg">No quotes generated yet.</li>
+                {% endif %}
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        async function generateQuote() {
+            const response = await fetch("/generate", { method: "POST" });
+            const data = await response.json();
+
+            document.getElementById("quote-text").textContent = `"${data.quote.text}"`;
+            document.getElementById("quote-author").textContent = `— ${data.quote.author}`;
+
+            renderHistory(data.history);
+        }
+
+        function renderHistory(history) {
+            const list = document.getElementById("history-list");
+            if (!history.length) {
+                list.innerHTML = `<li class="empty-msg">No quotes generated yet.</li>`;
+                return;
+            }
+
+            list.innerHTML = history.map(item => `
+                <li class="history-item">
+                    <p class="history-quote">"${item.text}"</p>
+                    <p class="history-author">— ${item.author}</p>
+                </li>
+            `).join("");
+        }
+
+        async function clearHistory() {
+            await fetch("/clear-history", { method: "POST" });
+            renderHistory([]);
+        }
+
+        function copyQuote() {
+            const text = document.getElementById("quote-text").textContent;
+            const author = document.getElementById("quote-author").textContent;
+            if (author) {
+                navigator.clipboard.writeText(`${text} ${author}`);
+            }
+        }
+    </script>
+
+</body>
+</html>
