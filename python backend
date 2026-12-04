@@ -1,0 +1,51 @@
+import random
+from flask import Flask, render_template, jsonify, session
+
+app = Flask(__name__)
+app.secret_key = "super-secret-quote-key"  # Required to use Flask sessions
+
+QUOTES = [
+    {"text": "The only way to do great work is to love what you do.", "author": "Steve Jobs"},
+    {"text": "Code is like humor. When you have to explain it, it’s bad.", "author": "Cory House"},
+    {"text": "First, solve the problem. Then, write the code.", "author": "John Johnson"},
+    {"text": "Simplicity is the soul of efficiency.", "author": "Austin Freeman"},
+    {"text": "Make it work, make it right, make it fast.", "author": "Kent Beck"},
+    {"text": "It always seems impossible until it’s done.", "author": "Nelson Mandela"},
+    {"text": "Whether you think you can or you think you can’t, you’re right.", "author": "Henry Ford"},
+    {"text": "Talk is cheap. Show me the code.", "author": "Linus Torvalds"},
+    {"text": "Success is not final, failure is not fatal: it is the courage to continue that counts.", "author": "Winston Churchill"},
+    {"text": "In the middle of difficulty lies opportunity.", "author": "Albert Einstein"}
+]
+
+@app.route("/")
+def index():
+    if "history" not in session:
+        session["history"] = []
+    return render_template("index.html", history=session["history"])
+
+@app.route("/generate", methods=["POST"])
+def generate_quote():
+    history = session.get("history", [])
+    
+    # Avoid repeating the immediately preceding quote if possible
+    available_quotes = [q for q in QUOTES if not history or q["text"] != history[0]["text"]]
+    selected = random.choice(available_quotes)
+    
+    # Prepend the new quote to the top of history
+    history.insert(0, selected)
+    session["history"] = history
+    session.modified = True
+    
+    return jsonify({
+        "quote": selected,
+        "history": history
+    })
+
+@app.route("/clear-history", methods=["POST"])
+def clear_history():
+    session["history"] = []
+    session.modified = True
+    return jsonify({"success": True})
+
+if __name__ == "__main__":
+    app.run(debug=True)b
